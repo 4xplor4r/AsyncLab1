@@ -16,7 +16,7 @@ public class Main extends Application {
     double centerX = 400;
     double centerY = 250;
     double distance = 200;
-    private List<Circle> circles = new ArrayList<>(); // Храним круги для обновления
+    private List<Circle> circles = new ArrayList<>();
     private List<Object> table;
 
     public static void main(String[] args) {
@@ -24,7 +24,7 @@ public class Main extends Application {
     }
 
     public double[] calculateCenter(int i) {
-        double angle = 2 * Math.PI * i / 5 + (5 / Math.PI);
+        double angle = 2 * Math.PI * i / 5;
         double x = centerX + distance * Math.cos(angle);
         double y = centerY + distance * Math.sin(angle);
         return new double[] {x, y};
@@ -34,8 +34,7 @@ public class Main extends Application {
     public void start(Stage primaryStage) {
         table = new ArrayList<>(10);
 
-        // Создание стола
-        // [P, F, P, F, P, F, P, F, P, F]
+        // Создание стола: [P, F, P, F, P, F, P, F, P, F]
         for (int i = 0; i < 10; i++) {
             if (i % 2 == 0) table.add(new Philosopher());
             else table.add(new Fork());
@@ -64,7 +63,7 @@ public class Main extends Application {
 
         // Создаем круги и сохраняем их в список
         for (int i = 0; i < table.size(); i += 2) {
-            double[] coords = calculateCenter(i);
+            double[] coords = calculateCenter(i / 2);
             Circle circle = new Circle(coords[0], coords[1], radius);
             updateCircleColor(circle, ((Philosopher) table.get(i)).getStatus());
             circles.add(circle);
@@ -80,7 +79,6 @@ public class Main extends Application {
         AnimationTimer timer = new AnimationTimer() {
             @Override
             public void handle(long now) {
-                // Обновляем цвета всех кругов
                 for (int i = 0; i < circles.size(); i++) {
                     Philosopher philosopher = (Philosopher) table.get(i * 2);
                     updateCircleColor(circles.get(i), philosopher.getStatus());

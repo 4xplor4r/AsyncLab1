@@ -1,44 +1,84 @@
 package org.example.philosophersv2;
 
-public class Philosopher extends Thread{
-    private Status status = Status.THINK;
+public class Philosopher extends Thread {
+    private Status status = Status.THINK; // Начинаем с THINK, а не HUNGRY
     private Fork left = null;
     private Fork right = null;
+    private int id;
+    private static int counter = 0;
 
-    public void setLeft (Fork left)   { this.left = left; }
-    public void setRight (Fork right) { this.right = right; }
+    public Philosopher() {
+        this.id = ++counter;
+        this.setName("Philosopher-" + id);
+    }
 
-    public Status getStatus() { return status; }
+    public void setLeft(Fork left) {
+        this.left = left;
+    }
+
+    public void setRight(Fork right) {
+        this.right = right;
+    }
+
+    public Status getStatus() {
+        return status;
+    }
+
+    private void think() throws InterruptedException {
+        status = Status.THINK;
+//        System.out.println(getName() + ": thinking...");
+        Thread.sleep(1000); // Думаем 1 секунду
+    }
+
+    private void eat() throws InterruptedException {
+        status = Status.EAT;
+//        System.out.println(getName() + ": eating...");
+        Thread.sleep(2000); // Едим 2 секунды
+    }
+
+    private void takeForks() throws InterruptedException {
+        status = Status.HUNGRY;
+//        System.out.println(getName() + ": hungry, waiting for forks...");
+
+        // Используем synchronized блоки для атомарного захвата вилок
+        // Чтобы избежать deadlock, философы с нечетным ID сначала берут левую вилку,
+        // а с четным - правую
+        if (id % 2 == 0) {
+            synchronized (left) {
+//                System.out.println(getName() + ": took left fork");
+                synchronized (right) {
+//                    System.out.println(getName() + ": took right fork");
+                    eat();
+                }
+            }
+        } else {
+            synchronized (right) {
+//                System.out.println(getName() + ": took right fork");
+                synchronized (left) {
+//                    System.out.println(getName() + ": took left fork");
+                    eat();
+                }
+            }
+        }
+    }
+
+    private void putForks() {
+        left.put();
+        right.put();
+//        System.out.println(getName() + ": put down both forks");
+    }
 
     @Override
     public void run() {
         try {
-
             while (true) {
-                if (status == Status.HUNGRY) {
-                    if(!left.isPicked() && !right.isPicked()) {
-                        synchronized (left)  { left.take(); }
-                        synchronized (right) { right.take(); }
-                        status = Status.EAT;
-                    }
-                }
-                if (status == Status.EAT) {
-//                    System.out.println(Thread.currentThread().getName() + ": status=" + status);
-                    sleep(700);
-                    synchronized (left)  { left.put(); }
-                    synchronized (right) { right.put(); }
-                    status = Status.THINK;
-                }
-                if (status == Status.THINK){
-//                    System.out.println(Thread.currentThread().getName() + ": status=" + status);
-                    sleep(1000);
-                    status = Status.HUNGRY;
-                }
+                think();
+                takeForks();
+                putForks();
             }
-
         } catch (InterruptedException e) {
-            throw new RuntimeException(e);
+            System.out.println(getName() + " was interrupted");
+            Thread.currentThread().interrupt();
         }
-
     }
 }
