@@ -5,6 +5,7 @@ import javafx.scene.Scene;
 import javafx.scene.layout.Pane;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
+import javafx.scene.text.Text;
 import javafx.stage.Stage;
 
 import java.util.ArrayList;
@@ -16,28 +17,27 @@ public class Main extends Application {
     double centerX = 400;
     double centerY = 250;
     double distance = 200;
-    private List<Circle> circles = new ArrayList<>(); // Храним круги для обновления
-    private List<Object> table;
+    double angle = 2 * Math.PI / 5;  // 72 градуса
+
+    private List<Object> table = new ArrayList<>(10);
 
     public static void main(String[] args) {
         launch(args);
     }
 
     public double[] calculateCenter(int i) {
-        double angle = 2 * Math.PI * i / 5 + (5 / Math.PI);
-        double x = centerX + distance * Math.cos(angle);
-        double y = centerY + distance * Math.sin(angle);
+        double x = centerX - distance * Math.cos(i * angle);
+        double y = centerY - distance * Math.sin(i * angle);
         return new double[] {x, y};
     }
 
     @Override
     public void start(Stage primaryStage) {
-        table = new ArrayList<>(10);
 
         // Создание стола
         // [P, F, P, F, P, F, P, F, P, F]
         for (int i = 0; i < 10; i++) {
-            if (i % 2 == 0) table.add(new Philosopher());
+            if (i % 2 == 0) table.add(new Philosopher(i / 2));
             else table.add(new Fork());
         }
 
@@ -58,17 +58,27 @@ public class Main extends Application {
             ((Philosopher) table.get(i)).start();
         }
 
-        /* Отрисовка кругов */
+        /* Отрисовка кругов и надписей */
         Pane root = new Pane();
         double radius = 40;
 
         // Создаем круги и сохраняем их в список
         for (int i = 0; i < table.size(); i += 2) {
-            double[] coords = calculateCenter(i);
+            double[] coords = calculateCenter(i / 2);
+
             Circle circle = new Circle(coords[0], coords[1], radius);
-            updateCircleColor(circle, ((Philosopher) table.get(i)).getStatus());
-            circles.add(circle);
-            root.getChildren().add(circle);
+            Philosopher philosopher = ((Philosopher) table.get(i));
+
+            Text text = new Text(String.valueOf(philosopher.getId()));
+            // Центрируем текст относительно круга
+            text.setX(coords[0] - text.getLayoutBounds().getWidth() / 2);
+            text.setY(coords[1] + text.getLayoutBounds().getHeight() / 4);
+            text.setStyle("-fx-font-size: 20px; -fx-font-weight: bold;");
+
+            philosopher.setCircle(circle);
+            philosopher.updateCircleColor();
+
+            root.getChildren().addAll(circle, text);
         }
 
         Scene scene = new Scene(root, 800, 500);
@@ -81,20 +91,12 @@ public class Main extends Application {
             @Override
             public void handle(long now) {
                 // Обновляем цвета всех кругов
-                for (int i = 0; i < circles.size(); i++) {
+                for (int i = 0; i < 5; i++) {
                     Philosopher philosopher = (Philosopher) table.get(i * 2);
-                    updateCircleColor(circles.get(i), philosopher.getStatus());
+                    philosopher.updateCircleColor();
                 }
             }
         };
         timer.start();
-    }
-
-    private void updateCircleColor(Circle circle, Status status) {
-        switch (status) {
-            case HUNGRY -> circle.setFill(Color.RED);
-            case EAT -> circle.setFill(Color.GREEN);
-            case THINK -> circle.setFill(Color.AQUA);
-        }
     }
 }

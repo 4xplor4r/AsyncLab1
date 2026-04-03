@@ -5,6 +5,18 @@ public class Fork {
 
     public boolean isPicked() { return status; }
 
-    public synchronized void put()  { status = false; }
-    public synchronized void take() { status = true; }
+    // notify await()
+    // Или если status не совпадает с тем что я собираюсь присвоить
+
+    public synchronized boolean take() {
+        if (!status) {
+            status = true;
+            return true;
+        }
+        return false;
+    }
+
+    public synchronized void put()  {
+        status = false;
+    }
 }
