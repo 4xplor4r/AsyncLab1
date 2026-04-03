@@ -3,14 +3,15 @@ package org.example.philosophersv2;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 
+/* === Класс философа, наследник класса Потока === */
 public class Philosopher extends Thread{
+
     private int id;
-
     private Status status = Status.THINK;
-
+    // Вилки в левой и правой руке
     private Fork left = null;
     private Fork right = null;
-
+    // Круг - отражение состояния философа в графическом интерфейсе
     private Circle circle = null;
 
     public void setLeft (Fork left)   { this.left = left; }
@@ -22,67 +23,65 @@ public class Philosopher extends Thread{
 
     Philosopher (int id) { this.id = id; }
 
+    // Обновление цвета философа в зависимости от статуса, вызывается в основном методе
     public void updateCircleColor() {
-        switch (status) {
-            case HUNGRY -> circle.setFill(Color.RED);
-            case EAT -> circle.setFill(Color.GREEN);
-            case THINK -> circle.setFill(Color.AQUA);
+        if (circle != null) {
+            switch (status) {
+                case HUNGRY -> circle.setFill(Color.RED);
+                case EAT -> circle.setFill(Color.GREEN);
+                case THINK -> circle.setFill(Color.AQUA);
+            }
         }
     }
 
+    /* === Основная функция запуска объекта философа как потока === */
     @Override
     public void run() {
         Thread.currentThread().setName("Philosopher" + id);
 
         try {
+            // Пока приложение запущено поток будет активен
             while (true) {
+
+                // Философ - когда голодный
                 if (status == Status.HUNGRY) {
+                    // !!! Синхронизированная проверка: если правую и левую вилку не взяли
                     if(!left.isPicked() && !right.isPicked()) {
                         boolean left_res, right_res;
-                        // пытаемся взять вилки
-                        left_res = left.take();
-                        right_res = right.take();
+                        // Попытка взять вилки
+                        left_res = left.take();    // Возвращается результат попытки сменить статус левой вилки
+                        right_res = right.take();  // Возвращается результат попытки сменить статус правой вилки
 
-                        if (left_res) {
-                            System.out.println(Thread.currentThread().getName() + ": поднял левую.");
-                        }
-                        if (right_res) {
-                            System.out.println(Thread.currentThread().getName() + ": поднял правую.");
-                        }
-
-
-                        // если получилось едим
+                        // Если получилось взять обе - философ ест
                         if (left_res && right_res) {
                             status = Status.EAT;
-                        }
+                        } // Иначе он отпускает вилки, которые он Возможно взял
                         else {
-                            // иначе отпускаем вилки которые мы возможно взяли
-                            if (left_res) {
-                                left.put();
-                                System.out.println(Thread.currentThread().getName() + ": опустил левую.");
-                            }
-                            if (right_res) {
-                                right.put();
-                                System.out.println(Thread.currentThread().getName() + ": отпустил правую.");
-                            }
+                            // Защита от того, что бы философ отпустил левую вилку за другого философа
+                            if (left_res) left.put();
+                            // Защита от того, что бы философ отпустил правую вилку за другого философа
+                            if (right_res) right.put();
                         }
-                        circle.setFill(Color.RED);
                     }
                 }
+
+                // Философ - когда ест
                 if (status == Status.EAT) {
-//                    System.out.println(Thread.currentThread().getName() + ": status=" + status);
-                    sleep(1000);
+                    sleep(2000);  // Имитация еды
+                    // Филосов кладет вилки - принудительно меняет их статус на false, так как ранее
+                    // уже осуществлялась проверка на то, что это действительно он взял действительно обе вилки
                     left.put();
                     right.put();
                     status = Status.THINK;
                 }
+
+                // Философ - когда думает
                 if (status == Status.THINK){
-//                    System.out.println(Thread.currentThread().getName() + ": status=" + status);
-                    sleep(5000);
+                    sleep(2000);  // Имитация раздумий
                     status = Status.HUNGRY;
                 }
             }
-
+        // Ошибка прерывания потока
         } catch (InterruptedException e) {
             throw new RuntimeException(e);
         }
